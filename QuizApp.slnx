@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QuizApp.Api/QuizApp.Api.csproj" />
+    <Project Path="src/QuizApp.Domain/QuizApp.Domain.csproj" />
+    <Project Path="src/QuizApp.Infrastructure/QuizApp.Infrastructure.csproj" />
+    <Project Path="src/QuizApp.Web/QuizApp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QuizApp.Tests/QuizApp.Tests.csproj" />
+  </Folder>
+</Solution>
