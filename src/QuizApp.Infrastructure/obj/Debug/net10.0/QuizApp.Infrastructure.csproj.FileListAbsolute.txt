@@ -13,3 +13,6 @@ C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\refint\QuizApp.Infrastructure.dll
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.pdb
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\ref\QuizApp.Infrastructure.dll
+C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Infrastructure.runtimeconfig.json
+C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.sourcelink.json
+C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.genruntimeconfig.cache
