@@ -1,2 +1,9 @@
 appsettings.*.local.json
+# Carpetas de compilación
+[Bb]in/
+[Oo]bj/
+
+# Archivos de usuario de Visual Studio / VS Code
+.vs/
+.vscode/
 *.user
