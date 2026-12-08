@@ -5,6 +5,8 @@ namespace QuizApp.Infrastructure.Persistence;
 
 public class QuizDbContext : DbContext
 {
+    public const string Schema = "quiz";
+
     public QuizDbContext(DbContextOptions<QuizDbContext> options) : base(options) { }
 
     public DbSet<Quiz> Quizzes => Set<Quiz>();
@@ -16,6 +18,7 @@ public class QuizDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(QuizDbContext).Assembly);
     }
 }

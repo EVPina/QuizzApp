@@ -7,12 +7,14 @@ public class QuizDbContextFactory : IDesignTimeDbContextFactory<QuizDbContext>
 {
     public QuizDbContext CreateDbContext(string[] args)
     {
-         var connectionString = Environment.GetEnvironmentVariable("QUIZAPP_QUIZ_CONNECTION")
-            ?? "Server=LAPTOP-B2644DGU\\SQLEXPRESS;Database=QuizApp_Quiz;User Id=sa;Password=123456;Trusted_Connection=True;TrustServerCertificate=True;";
-            
+        var cs = Environment.GetEnvironmentVariable("QUIZAPP_CONNECTION")
+            ?? "Server=.\\SQLEXPRESS;Database=QuizApp;Trusted_Connection=True;TrustServerCertificate=True;";
+        
         var options = new DbContextOptionsBuilder<QuizDbContext>()
-            .UseSqlServer(connectionString)
+            .UseSqlServer(cs, sql => 
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", "quiz"))
             .Options;
+            
         return new QuizDbContext(options);
     }
 }
@@ -21,12 +23,14 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
 {
     public ApplicationDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("QUIZAPP_IDENTITY_CONNECTION")
-            ?? "Server=LAPTOP-B2644DGU\\SQLEXPRESS;Database=QuizApp_Identity;User Id=sa;Password=123456;Trusted_Connection=True;TrustServerCertificate=True;";
-
+        var cs = Environment.GetEnvironmentVariable("QUIZAPP_CONNECTION")
+            ?? "Server=.\\SQLEXPRESS;Database=QuizApp;Trusted_Connection=True;TrustServerCertificate=True;";
+        
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlServer(connectionString)
+            .UseSqlServer(cs, sql => 
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", "identity"))
             .Options;
+            
         return new ApplicationDbContext(options);
     }
 }

@@ -4142,11 +4142,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.infrastructure\\QuizApp.Infrastructure.csproj",
+      "projectUniqueName": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Infrastructure\\QuizApp.Infrastructure.csproj",
       "projectName": "QuizApp.Infrastructure",
-      "projectPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.infrastructure\\QuizApp.Infrastructure.csproj",
+      "projectPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Infrastructure\\QuizApp.Infrastructure.csproj",
       "packagesPath": "C:\\Users\\EnzoV\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.infrastructure\\obj\\",
+      "outputPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Infrastructure\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\EnzoV\\AppData\\Roaming\\NuGet\\NuGet.Config"

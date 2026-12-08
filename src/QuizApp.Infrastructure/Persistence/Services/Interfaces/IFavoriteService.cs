@@ -8,4 +8,6 @@ public interface IFavoriteService
     Task RemoveAsync(Guid quizId, string userId, CancellationToken ct = default);
     Task<IReadOnlyList<Quiz>> ListAsync(string userId, CancellationToken ct = default);
     Task<bool> IsFavoriteAsync(Guid quizId, string userId, CancellationToken ct = default);
+    Task<IReadOnlyList<(Quiz Quiz, DateTime AddedAt)>> ListWithDatesAsync(
+        string userId, CancellationToken ct = default);
 }

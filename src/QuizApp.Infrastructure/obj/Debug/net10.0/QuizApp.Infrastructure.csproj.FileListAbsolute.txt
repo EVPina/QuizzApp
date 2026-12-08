@@ -1,4 +1,5 @@
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Infrastructure.deps.json
+C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Infrastructure.runtimeconfig.json
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Infrastructure.dll
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Infrastructure.pdb
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Domain.dll
@@ -8,11 +9,10 @@ C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.AssemblyInfoInputs.cache
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.AssemblyInfo.cs
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.sourcelink.json
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp..EB38AC58.Up2Date
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.dll
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\refint\QuizApp.Infrastructure.dll
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.pdb
-C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\ref\QuizApp.Infrastructure.dll
-C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\bin\Debug\net10.0\QuizApp.Infrastructure.runtimeconfig.json
-C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.sourcelink.json
 C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\QuizApp.Infrastructure.genruntimeconfig.cache
+C:\Users\EnzoV\OneDrive\Documentos\Proyectos\QuizzApp\src\QuizApp.Infrastructure\obj\Debug\net10.0\ref\QuizApp.Infrastructure.dll

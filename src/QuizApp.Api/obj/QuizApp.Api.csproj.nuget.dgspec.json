@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Api\\QuizApp.Api.csproj": {}
+    "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.api\\QuizApp.Api.csproj": {}
   },
   "projects": {
-    "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Api\\QuizApp.Api.csproj": {
+    "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.api\\QuizApp.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Api\\QuizApp.Api.csproj",
+        "projectUniqueName": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.api\\QuizApp.Api.csproj",
         "projectName": "QuizApp.Api",
-        "projectPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Api\\QuizApp.Api.csproj",
+        "projectPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.api\\QuizApp.Api.csproj",
         "packagesPath": "C:\\Users\\EnzoV\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\QuizApp.Api\\obj\\",
+        "outputPath": "C:\\Users\\EnzoV\\OneDrive\\Documentos\\Proyectos\\QuizzApp\\src\\quizapp.api\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\EnzoV\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -53,9 +53,13 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "dependencies": {
-            "Microsoft.AspNetCore.OpenApi": {
+            "Microsoft.AspNetCore.Authentication.JwtBearer": {
               "target": "Package",
               "version": "[10.0.15, )"
+            },
+            "Swashbuckle.AspNetCore": {
+              "target": "Package",
+              "version": "[10.1.0, )"
             }
           },
           "imports": [
