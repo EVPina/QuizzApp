@@ -1,7 +1,52 @@
 ﻿@page "/"
+@using QuizApp.Web.Models
+@using QuizApp.Web.Services
+@inject ApiClient Api
+@inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Ranking de Quizzes</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="container mt-4">
+    <h1 class="mb-4">🔥 Los mejores Quizzes</h1>
 
-Welcome to your new app.
+    @if (quizzes == null)
+    {
+        <p><em>Cargando ranking...</em></p>
+    }
+    else if (!quizzes.Any())
+    {
+        <div class="alert alert-info">Aún no hay quizzes calificados. ¡Sé el primero en crear uno!</div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var quiz in quizzes)
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <span class="badge bg-secondary mb-2">@quiz.Category</span>
+                            <h5 class="card-title">@quiz.Title</h5>
+                            <p class="card-text text-muted">@quiz.Description</p>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center">
+                            <span class="text-warning fw-bold">★ @quiz.AverageRating.ToString("0.0") <small class="text-muted">(@quiz.RatingCount)</small></span>
+                            <button class="btn btn-sm btn-primary" @onclick="() => GoToDetail(quiz.Id)">Ver Quiz</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<QuizListItemDto>? quizzes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        quizzes = await Api.GetTopAsync(9);
+    }
+
+    private void GoToDetail(Guid id) => Nav.NavigateTo($"/quiz/{id}");
+}

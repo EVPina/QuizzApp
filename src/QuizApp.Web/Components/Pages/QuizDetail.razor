@@ -1,0 +1,91 @@
+@page "/quiz/{Id:guid}"
+@using QuizApp.Web.Models
+@using QuizApp.Web.Services
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<div class="container mt-4">
+    @if (quiz == null)
+    {
+        <p>Cargando...</p>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center">
+            <h1>@quiz.Title</h1>
+            <button class="btn @(isFavorite ? "btn-danger" : "btn-outline-danger")" @onclick="ToggleFavAsync">
+                @(isFavorite ? "❤️ Quitar de Favoritos" : "🤍 Añadir a Favoritos")
+            </button>
+        </div>
+        
+        <p class="text-muted">@quiz.Category</p>
+        <p>@quiz.Description</p>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5>Califica este Quiz</h5>
+                <div class="btn-group">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        var score = i;
+                        <button class="btn @(myRating >= score ? "btn-warning" : "btn-outline-warning")" @onclick="() => RateAsync(score)">★</button>
+                    }
+                </div>
+                <p class="mt-2 mb-0">Promedio actual: <strong>@quiz.AverageRating.ToString("0.0")</strong> (@quiz.RatingCount votos)</p>
+            </div>
+        </div>
+
+        <h3>Preguntas</h3>
+        @foreach (var q in quiz.Questions)
+        {
+            <div class="card mb-2">
+                <div class="card-body">
+                    <h6>@q.Order. @q.Text</h6>
+                    <ul>
+                        @foreach (var opt in q.Options)
+                        {
+                            <li>@opt.Text</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private QuizDetailDto? quiz;
+    private bool isFavorite;
+    private int myRating;
+
+    protected override async Task OnInitializedAsync()
+    {
+        quiz = await Api.GetByIdAsync(Id);
+        if (quiz != null)
+        {
+            try {
+                isFavorite = await Api.IsFavoriteAsync(Id);
+                var r = await Api.GetMyRatingAsync(Id);
+                if(r.HasValue) myRating = r.Value;
+            } catch { /* Ignorar si no está logueado */ }
+        }
+    }
+
+    private async Task ToggleFavAsync()
+    {
+        try {
+            await Api.ToggleFavoriteAsync(Id, isFavorite);
+            isFavorite = !isFavorite;
+        } catch { /* Redirigir a login si falla */ }
+    }
+
+    private async Task RateAsync(int score)
+    {
+        try {
+            await Api.RateAsync(Id, score);
+            myRating = score;
+            quiz = await Api.GetByIdAsync(Id); // Recargar para actualizar promedio
+        } catch { /* Redirigir a login */ }
+    }
+}
