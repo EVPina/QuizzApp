@@ -1,0 +1,45 @@
+@page "/login"
+@rendermode InteractiveServer
+@using QuizApp.Web.Services
+@inject ApiClient Api
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+
+<h3>Iniciar Sesión</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="mb-3">
+    <label>Email</label>
+    <input type="email" class="form-control" @bind="email" />
+</div>
+<div class="mb-3">
+    <label>Contraseña</label>
+    <input type="password" class="form-control" @bind="password" />
+</div>
+
+<button class="btn btn-primary" @onclick="HandleLogin">Entrar</button>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private string? error;
+
+    private async Task HandleLogin()
+    {
+        var response = await Api.LoginAsync(new ApiClient.LoginRequest(email, password));
+        if (response.IsSuccessStatusCode)
+        {
+            var authProvider = (SimpleAuthStateProvider)AuthProvider;
+            authProvider.MarkUserAsAuthenticated(email);
+            Nav.NavigateTo("/");
+        }
+        else
+        {
+            error = "Credenciales incorrectas";
+        }
+    }
+}

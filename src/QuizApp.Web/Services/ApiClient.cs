@@ -55,4 +55,24 @@ public class ApiClient
     // Clases internas para deserializar respuestas de la API
     private class RatingResponse { public int Score { get; set; } }
     private class FavoriteStatus { public bool IsFavorite { get; set; } }
+
+    // Agrega estas clases al final del archivo o en Models
+    public record RegisterRequest(string Email, string Password, string DisplayName);
+    public record LoginRequest(string Email, string Password);
+
+    // Agrega estos métodos a la clase ApiClient
+    public async Task<HttpResponseMessage> RegisterAsync(RegisterRequest request)
+    {
+        return await _http.PostAsJsonAsync("/api/auth/register", request);
+    }
+
+    public async Task<HttpResponseMessage> LoginAsync(LoginRequest request)
+    {
+        return await _http.PostAsJsonAsync("/api/auth/login", request);
+    }
+
+    public async Task LogoutAsync()
+    {
+        await _http.PostAsync("/api/auth/logout", null);
+    }
 }

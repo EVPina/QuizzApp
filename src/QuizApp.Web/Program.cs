@@ -18,6 +18,21 @@ builder.Services.AddScoped(sp => new HttpClient
 
 // Servicio personalizado para consumir la API
 builder.Services.AddScoped<ApiClient>();
+builder.Services.AddScoped(sp =>
+{
+    var handler = new HttpClientHandler
+    {
+        UseCookies = true,
+        CookieContainer = new System.Net.CookieContainer(),
+        ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+    };
+
+    return new HttpClient(handler)
+    {
+        BaseAddress = new Uri(builder.Configuration["ApiSettings:BaseUrl"] ?? "http://localhost:5254")
+    };
+});
+builder.Services.AddScoped<AuthenticationStateProvider, SimpleAuthStateProvider>();
 
 var app = builder.Build();
 

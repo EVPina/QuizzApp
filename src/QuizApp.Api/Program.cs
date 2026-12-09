@@ -8,7 +8,7 @@ using QuizApp.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Una sola cadena, dos contextos (esquemas distintos) ─────
+// ── 1. DbContexts (Una sola cadena, dos contextos) ──────────
 var cs = builder.Configuration.GetConnectionString("Default")
          ?? throw new InvalidOperationException("Falta ConnectionStrings:Default");
 
@@ -17,11 +17,9 @@ builder.Services.AddDbContext<QuizDbContext>(o =>
 
 builder.Services.AddDbContext<ApplicationDbContext>(o => 
     o.UseSqlServer(cs, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "identity")));
-    
-builder.Services.AddDbContext<QuizDbContext>(o => o.UseSqlServer(cs));
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs));
 
-// ── Identity en modo API (sin redirecciones) ────────────────
+
+// ── 2. Identity (Configuración unificada) ───────────────────
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
 {
     options.Password.RequireDigit = true;
@@ -33,28 +31,37 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 .AddDefaultTokenProviders()
 .AddSignInManager();
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = IdentityConstants.ApplicationScheme;
+    options.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
+    options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+}).AddCookie(IdentityConstants.ApplicationScheme, options => {
+    options.Cookie.Name = "QuizApp.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Events.OnRedirectToLogin = ctx =>
     {
-        options.Cookie.Name = "QuizApp.Auth";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.Events.OnRedirectToLogin = ctx =>
-        {
-            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
-        options.Events.OnRedirectToAccessDenied = ctx =>
-        {
-            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        };
-    });
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
 
 builder.Services.AddAuthorization();
+
+
+// ── 3. Servicios de Infraestructura ─────────────────────────
 builder.Services.AddInfrastructureServices();
 
+
+// ── 4. Controladores y JSON ─────────────────────────────────
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
@@ -62,7 +69,8 @@ builder.Services.AddControllers()
             System.Text.Json.JsonNamingPolicy.CamelCase;
     });
 
-// ── CORS para Blazor ────────────────────────────────────────
+
+// ── 5. CORS para Blazor ─────────────────────────────────────
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("BlazorClient", policy =>
@@ -76,7 +84,8 @@ builder.Services.AddCors(options =>
     });
 });
 
-// ── Swagger con XML + cookie auth (Patrón .NET 10) ──────────
+
+// ── 6. Swagger con XML + cookie auth ────────────────────────
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -99,13 +108,14 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Autenticación por cookie de Identity."
     });
 
-    // ← NUEVO PATRÓN: AddSecurityRequirement ahora recibe un delegado
     c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
         [new OpenApiSecuritySchemeReference("cookieAuth", document)] = []
     });
 });
 
+
+// ── 7. Construcción de la App ───────────────────────────────
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -118,10 +128,11 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/swagger"));
 }
 
-// app.UseHttpsRedirection();
+// app.UseHttpsRedirection(); // Desactivado para evitar problemas con certificados en local
 app.UseCors("BlazorClient");
-app.UseAuthentication();
+app.UseAuthentication(); // 👈 Importante que esté antes de UseAuthorization
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();

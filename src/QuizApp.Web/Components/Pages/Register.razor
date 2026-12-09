@@ -1,0 +1,50 @@
+@page "/register"
+@rendermode InteractiveServer
+@using QuizApp.Web.Services
+@inject ApiClient Api
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+
+<h3>Crear Cuenta</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="mb-3">
+    <label>Nombre</label>
+    <input type="text" class="form-control" @bind="name" />
+</div>
+<div class="mb-3">
+    <label>Email</label>
+    <input type="email" class="form-control" @bind="email" />
+</div>
+<div class="mb-3">
+    <label>Contraseña</label>
+    <input type="password" class="form-control" @bind="password" />
+</div>
+
+<button class="btn btn-primary" @onclick="HandleRegister">Registrarse</button>
+
+@code {
+    private string name = "";
+    private string email = "";
+    private string password = "";
+    private string? error;
+
+    private async Task HandleRegister()
+    {
+        var response = await Api.RegisterAsync(new ApiClient.RegisterRequest(email, password, name));
+        if (response.IsSuccessStatusCode)
+        {
+            var authProvider = (SimpleAuthStateProvider)AuthProvider;
+            authProvider.MarkUserAsAuthenticated(email);
+            Nav.NavigateTo("/");
+        }
+        else
+        {
+            error = "Error al registrar. Verifica los datos.";
+        }
+    }
+}
