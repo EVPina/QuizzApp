@@ -13,4 +13,7 @@ public interface IQuizService
     Task UpdateAsync(Guid id, string title, string description, string category,
         string userId, CancellationToken ct = default);
     Task DeleteAsync(Guid id, string userId, CancellationToken ct = default);
+
+      Task<Quiz> CreateFullQuizAsync(string title, string description, string category, string creatorId, 
+        List<(string Text, List<(string Text, bool IsCorrect)> Options)> questions, CancellationToken ct = default);
 }

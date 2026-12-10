@@ -76,4 +76,31 @@ public class QuizService : IQuizService
         _db.Quizzes.Remove(quiz);
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task<Quiz> CreateFullQuizAsync(string title, string description, string category, string creatorId, 
+    List<(string Text, List<(string Text, bool IsCorrect)> Options)> questions, CancellationToken ct = default)
+    {
+        // 1. Creamos la entidad principal
+        var quiz = Quiz.Create(title, description, category, creatorId);
+        
+        // 2. Creamos las preguntas y opciones
+        int order = 1;
+        foreach (var q in questions)
+        {
+            var question = Question.Create(quiz.Id, q.Text, order++);
+            
+            foreach (var opt in q.Options)
+            {
+                question.Options.Add(QuestionOption.Create(question.Id, opt.Text, opt.IsCorrect));
+            }
+            
+            quiz.Questions.Add(question);
+        }
+
+        // 3. Guardamos todo de golpe (EF Core se encarga de las relaciones)
+        _db.Quizzes.Add(quiz);
+        await _db.SaveChangesAsync(ct);
+        
+        return quiz;
+    }
 }

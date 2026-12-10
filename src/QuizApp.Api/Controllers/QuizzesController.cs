@@ -67,12 +67,25 @@ public class QuizzesController : ControllerBase
         CreateQuizRequest request, CancellationToken ct)
     {
         var userId = User.GetUserId();
-        var quiz = await _quizService.CreateAsync(
+
+        // Mapeamos el DTO al formato que espera el servicio
+        var questionsData = request.Questions.Select(q => (
+            q.Text,
+            q.Options.Select(o => (o.Text, o.IsCorrect)).ToList()
+        )).ToList();
+
+        var quiz = await _quizService.CreateFullQuizAsync(
             request.Title,
             request.Description ?? string.Empty,
             request.Category,
-            userId, ct);
-        return CreatedAtAction(nameof(GetById), new { id = quiz.Id }, quiz.ToDetail());
+            userId,
+            questionsData,
+            ct);
+
+        // Recargamos el quiz con las preguntas para devolverlo completo
+        var createdQuiz = await _quizService.GetByIdAsync(quiz.Id, ct);
+        
+        return CreatedAtAction(nameof(GetById), new { id = quiz.Id }, createdQuiz!.ToDetail());
     }
 
     /// <summary>Actualiza un quiz existente. Solo el creador puede hacerlo.</summary>
