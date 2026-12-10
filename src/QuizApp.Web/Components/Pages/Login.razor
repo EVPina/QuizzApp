@@ -1,27 +1,40 @@
 @page "/login"
+@layout QuizApp.Web.Components.Layout.EmptyLayout
 @rendermode InteractiveServer
 @using QuizApp.Web.Services
 @inject ApiClient Api
 @inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Nav
 
-<h3>Iniciar Sesión</h3>
+<div class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+    <div class="card shadow-lg border-0 p-5" style="max-width: 400px; width: 100%; border-radius: 1.5rem;">
+        <div class="text-center mb-4">
+            <h1 class="fw-bold text-primary">QuizApp</h1>
+            <p class="text-muted">Bienvenido de nuevo</p>
+        </div>
 
-@if (!string.IsNullOrEmpty(error))
-{
-    <div class="alert alert-danger">@error</div>
-}
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="alert alert-danger py-2">@error</div>
+        }
 
-<div class="mb-3">
-    <label>Email</label>
-    <input type="email" class="form-control" @bind="email" />
+        <div class="mb-3">
+            <label class="form-label fw-bold">Email</label>
+            <input type="email" class="form-control form-control-lg" placeholder="tu@email.com" @bind="email" />
+        </div>
+        <div class="mb-4">
+            <label class="form-label fw-bold">Contraseña</label>
+            <input type="password" class="form-control form-control-lg" placeholder="••••••••" @bind="password" />
+        </div>
+        
+        <button class="btn btn-primary btn-lg w-100 fw-bold mb-3" @onclick="HandleLogin">Iniciar Sesión</button>
+        
+        <div class="text-center">
+            <span class="text-muted">¿No tienes cuenta?</span>
+            <a href="/register" class="text-decoration-none fw-bold"> Regístrate</a>
+        </div>
+    </div>
 </div>
-<div class="mb-3">
-    <label>Contraseña</label>
-    <input type="password" class="form-control" @bind="password" />
-</div>
-
-<button class="btn btn-primary" @onclick="HandleLogin">Entrar</button>
 
 @code {
     private string email = "";
@@ -39,7 +52,7 @@
         }
         else
         {
-            error = "Credenciales incorrectas";
+            error = "Credenciales incorrectas. Verifica tu email y contraseña.";
         }
     }
 }

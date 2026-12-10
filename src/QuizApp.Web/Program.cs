@@ -32,7 +32,7 @@ builder.Services.AddScoped(sp =>
         BaseAddress = new Uri(builder.Configuration["ApiSettings:BaseUrl"] ?? "http://localhost:5254")
     };
 });
-builder.Services.AddScoped<AuthenticationStateProvider, SimpleAuthStateProvider>();
+builder.Services.AddSingleton<AuthenticationStateProvider, SimpleAuthStateProvider>();
 
 var app = builder.Build();
 

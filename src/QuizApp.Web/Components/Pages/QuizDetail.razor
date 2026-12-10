@@ -1,4 +1,6 @@
 @page "/quiz/{Id:guid}"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
 @using QuizApp.Web.Models
 @using QuizApp.Web.Services
 @inject ApiClient Api

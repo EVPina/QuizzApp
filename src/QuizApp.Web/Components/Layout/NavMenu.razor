@@ -1,11 +1,11 @@
 ﻿@using QuizApp.Web.Services
 @inject ApiClient Api
 @inject AuthenticationStateProvider AuthProvider
-@inject NavigationManager NavigationManager
+@inject NavigationManager NavManager
 
-<div class="top-row ps-3 navbar navbar-dark">
+<div class="top-row ps-3 navbar navbar-dark bg-primary">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">QuizApp.Web</a>
+        <a class="navbar-brand fw-bold" href="">QuizApp</a>
     </div>
 </div>
 
@@ -13,44 +13,40 @@
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="nav flex-column">
+        <div class="nav-item px-3 mt-3">
+            <NavLink class="nav-link text-white" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill me-2"></span> Inicio
+            </NavLink>
+        </div>
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home (Ranking)
+            <NavLink class="nav-link text-white" href="search">
+                <span class="bi bi-search me-2"></span> Explorar Quizzes
             </NavLink>
         </div>
         
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="search">
-                <span class="bi bi-search-nav-menu" aria-hidden="true"></span> Buscar Quizzes
-            </NavLink>
-        </div>
-
         <AuthorizeView>
             <Authorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="profile">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Mi Perfil
+                <div class="nav-item px-3 mt-2">
+                    <NavLink class="nav-link text-white" href="profile">
+                        <span class="bi bi-person-fill me-2"></span> Mi Perfil
                     </NavLink>
                 </div>
-                <div class="nav-item px-3 mt-3">
-                    <span class="nav-link text-info">👤 @context.User.Identity?.Name</span>
+
+                <div class="px-3 mt-4 mb-2">
+                    <button class="btn btn-warning w-100 fw-bold text-dark" onclick="alert('Próximamente: Crear Quiz')">
+                        + Crear Quiz
+                    </button>
+                </div>
+
+                <hr class="text-white-50 mx-3" />
+
+                <div class="nav-item px-3">
+                    <span class="nav-link text-white-50">👤 @context.User.Identity?.Name</span>
                 </div>
                 <div class="nav-item px-3">
-                    <button class="btn btn-link nav-link text-danger" @onclick="Logout">Cerrar Sesión</button>
+                    <button class="btn btn-link nav-link text-danger fw-bold" @onclick="Logout">Cerrar Sesión</button>
                 </div>
             </Authorized>
-            <NotAuthorized>
-                <div class="nav-item px-3 mt-3">
-                    <NavLink class="nav-link" href="login">
-                        <span class="bi bi-box-arrow-in-right-nav-menu" aria-hidden="true"></span> Iniciar Sesión
-                    </NavLink>
-                </div>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="register">
-                        <span class="bi bi-person-plus-nav-menu" aria-hidden="true"></span> Registrarse
-                    </NavLink>
-                </div>
-            </NotAuthorized>
         </AuthorizeView>
     </nav>
 </div>
@@ -61,6 +57,6 @@
         await Api.LogoutAsync();
         var authProvider = (SimpleAuthStateProvider)AuthProvider;
         authProvider.MarkUserAsLoggedOut();
-        NavigationManager.NavigateTo("/");
+        NavManager.NavigateTo("/");
     }
 }
