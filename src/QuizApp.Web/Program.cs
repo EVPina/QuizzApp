@@ -9,6 +9,20 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddAuthentication(
+    options =>
+{
+    options.DefaultScheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
+}
+).AddCookie(options => 
+{
+    options.LoginPath = "/login"; 
+    options.AccessDeniedPath = "/login";
+}
+);
+
+builder.Services.AddAuthorization();
 
 // HttpClient apuntando a tu API
 builder.Services.AddScoped(sp => new HttpClient 
@@ -46,6 +60,9 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAntiforgery();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
