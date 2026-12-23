@@ -52,3 +52,11 @@
 .nav-link:hover, .nav-link.active {
     background-color: rgba(255, 255, 255, 0.1);
 }
+
+.border-dashed {
+    border-style: dashed !important;
+    border-width: 2px !important;
+}
+.border-dashed:hover {
+    background-color: rgba(70, 23, 143, 0.05);
+}

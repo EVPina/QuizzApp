@@ -1,27 +1,38 @@
 @page "/profile"
 @attribute [Authorize]
+@rendermode InteractiveServer
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
-@using QuizApp.Web.Models
-@using QuizApp.Web.Services
-@inject ApiClient Api
+@using QuizApp.Domain.Entities
+@using QuizApp.Infrastructure.Services.Interfaces
+@inject IFavoriteService FavoriteService
+@inject AuthenticationStateProvider AuthProvider
+
+<PageTitle>Mi Perfil</PageTitle>
 
 <div class="container mt-4">
     <h1>Mi Perfil</h1>
     <h3 class="mt-4">Mis Quizzes Favoritos</h3>
     
-    @if (favorites == null) { <p>Cargando...</p> }
-    else if (!favorites.Any()) { <p>No tienes favoritos aún.</p> }
+    @if (favorites == null)
+    {
+        <p><em>Cargando favoritos...</em></p>
+    }
+    else if (!favorites.Any())
+    {
+        <p>No tienes quizzes favoritos aún.</p>
+    }
     else
     {
         <div class="row">
             @foreach (var fav in favorites)
             {
                 <div class="col-md-4 mb-3">
-                    <div class="card">
+                    <div class="card shadow-sm">
                         <div class="card-body">
-                            <h5>@fav.Title</h5>
-                            <p class="text-muted">@fav.Category</p>
-                            <a href="/quiz/@fav.Id" class="btn btn-primary btn-sm">Ver Quiz</a>
+                            <h5 class="card-title">@fav.Quiz.Title</h5>
+                            <p class="text-muted">@fav.Quiz.Category</p>
+                            <a href="/quiz/@fav.Quiz.Id" class="btn btn-primary btn-sm">Ver Quiz</a>
                         </div>
                     </div>
                 </div>
@@ -31,10 +42,17 @@
 </div>
 
 @code {
-    private List<FavoriteQuizDto>? favorites;
+    private List<(Quiz Quiz, DateTime AddedAt)>? favorites;
+
     protected override async Task OnInitializedAsync()
     {
-        try { favorites = await Api.GetMyFavoritesAsync(); }
-        catch { /* Si no está autenticado */ }
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? authState.User.Identity?.Name;
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            favorites = (await FavoriteService.ListWithDatesAsync(userId)).ToList();
+        }
     }
 }

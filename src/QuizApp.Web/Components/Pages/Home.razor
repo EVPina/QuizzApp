@@ -1,8 +1,8 @@
 ﻿@page "/"
 @rendermode InteractiveServer
-@using QuizApp.Web.Models
-@using QuizApp.Web.Services
-@inject ApiClient Api
+@using QuizApp.Domain.Entities
+@using QuizApp.Infrastructure.Services.Interfaces
+@inject IQuizService QuizService
 @inject NavigationManager Nav
 
 <PageTitle>Ranking de Quizzes</PageTitle>
@@ -32,7 +32,7 @@
                         </div>
                         <div class="card-footer d-flex justify-content-between align-items-center">
                             <span class="text-warning fw-bold">★ @quiz.AverageRating.ToString("0.0") <small class="text-muted">(@quiz.RatingCount)</small></span>
-                            <NavLink class="btn btn-sm btn-primary" href="@($"quiz/{quiz.Id}")" >Ver Quiz</NavLink >
+                            <button class="btn btn-sm btn-primary" @onclick="() => GoToDetail(quiz.Id)">Ver Quiz</button>
                         </div>
                     </div>
                 </div>
@@ -42,10 +42,13 @@
 </div>
 
 @code {
-    private List<QuizListItemDto>? quizzes;
+    private List<Quiz>? quizzes;
 
     protected override async Task OnInitializedAsync()
     {
-        quizzes = await Api.GetTopAsync(9);
+        var top = await QuizService.GetTopAsync(9);
+        quizzes = top.ToList();
     }
+
+    private void GoToDetail(Guid id) => Nav.NavigateTo($"/quiz/{id}");
 }

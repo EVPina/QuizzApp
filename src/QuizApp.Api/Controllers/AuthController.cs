@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using QuizApp.Infrastructure.Persistence;
@@ -20,6 +21,21 @@ public class AuthController : ControllerBase
         _signInManager = signInManager;
     }
 
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> GetCurrentUser()
+    {
+        // Si el usuario no está autenticado, devolvemos 401
+        if (User.Identity?.IsAuthenticated != true)
+            return Unauthorized();
+
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
+
+        return Ok(new { email = user.Email, name = user.DisplayName });
+    }
+    
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {

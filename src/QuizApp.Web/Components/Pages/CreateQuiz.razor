@@ -1,0 +1,153 @@
+@page "/create-quiz"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using QuizApp.Infrastructure.Services.Interfaces
+@inject IQuizService QuizService
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+
+<PageTitle>Crear Nuevo Quiz</PageTitle>
+
+<div class="container mt-4" style="max-width: 800px;">
+    <h2 class="fw-bold text-primary mb-4">✨ Crear un Nuevo Quiz</h2>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h4 class="mb-3">Información Básica</h4>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Título</label>
+                <input type="text" class="form-control form-control-lg" @bind="title" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Descripción</label>
+                <textarea class="form-control" rows="2" @bind="description"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Categoría</label>
+                <input type="text" class="form-control" @bind="category" />
+            </div>
+        </div>
+    </div>
+
+    <h4>Preguntas</h4>
+    @for (int i = 0; i < questions.Count; i++)
+    {
+        var qIndex = i;
+        var question = questions[qIndex];
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-light d-flex justify-content-between">
+                <span>Pregunta @(qIndex + 1)</span>
+                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveQuestion(qIndex)">Eliminar</button>
+            </div>
+            <div class="card-body">
+                <input type="text" class="form-control mb-3" placeholder="Escribe la pregunta..." @bind="question.Text" />
+                @for (int j = 0; j < question.Options.Count; j++)
+                {
+                    var oIndex = j;
+                    var option = question.Options[oIndex];
+                    <div class="input-group mb-2">
+                        <div class="input-group-text">
+                            <input type="radio" name="correct_@qIndex" checked="@option.IsCorrect" @onchange="() => SetCorrectOption(qIndex, oIndex)" />
+                        </div>
+                        <input type="text" class="form-control" @bind="option.Text" />
+                        @if (question.Options.Count > 2)
+                        {
+                            <button class="btn btn-outline-secondary" @onclick="() => RemoveOption(qIndex, oIndex)">X</button>
+                        }
+                    </div>
+                }
+                <button class="btn btn-sm btn-link" @onclick="() => AddOption(qIndex)">+ Opción</button>
+            </div>
+        </div>
+    }
+
+    <button class="btn btn-outline-primary w-100 mb-4" @onclick="AddQuestion">+ Agregar Pregunta</button>
+
+    <button class="btn btn-warning btn-lg w-100 fw-bold" @onclick="SaveQuiz" disabled="@isSaving">
+        @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
+        Guardar Quiz
+    </button>
+</div>
+
+@code {
+    private string title = "";
+    private string description = "";
+    private string category = "";
+    private string? error;
+    private bool isSaving = false;
+
+    private class QuestionModel
+    {
+        public string Text { get; set; } = "";
+        public List<OptionModel> Options { get; set; } = new();
+    }
+    private class OptionModel
+    {
+        public string Text { get; set; } = "";
+        public bool IsCorrect { get; set; }
+    }
+
+    private List<QuestionModel> questions = new();
+
+    protected override void OnInitialized() => AddQuestion();
+
+    private void AddQuestion()
+    {
+        var q = new QuestionModel();
+        q.Options.Add(new OptionModel());
+        q.Options.Add(new OptionModel());
+        questions.Add(q);
+    }
+
+    private void RemoveQuestion(int index) => questions.RemoveAt(index);
+    private void AddOption(int qIndex) => questions[qIndex].Options.Add(new OptionModel());
+    private void RemoveOption(int qIndex, int oIndex) => questions[qIndex].Options.RemoveAt(oIndex);
+
+    private void SetCorrectOption(int qIndex, int oIndex)
+    {
+        for (int i = 0; i < questions[qIndex].Options.Count; i++)
+            questions[qIndex].Options[i].IsCorrect = (i == oIndex);
+    }
+
+    private async Task SaveQuiz()
+    {
+        error = null;
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(category))
+        {
+            error = "El título y la categoría son obligatorios.";
+            return;
+        }
+        if (questions.Any(q => string.IsNullOrWhiteSpace(q.Text) || q.Options.Count < 2))
+        {
+            error = "Cada pregunta debe tener texto y al menos dos opciones.";
+            return;
+        }
+        if (questions.Any(q => !q.Options.Any(o => o.IsCorrect)))
+        {
+            error = "Cada pregunta debe tener una opción correcta.";
+            return;
+        }
+
+        isSaving = true;
+
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? authState.User.Identity?.Name
+                     ?? "unknown";
+
+        var questionsData = questions.Select(q => (
+            q.Text,
+            q.Options.Select(o => (o.Text, o.IsCorrect)).ToList()
+        )).ToList();
+
+        await QuizService.CreateFullQuizAsync(title, description, category, userId, questionsData);
+        Nav.NavigateTo("/");
+    }
+}

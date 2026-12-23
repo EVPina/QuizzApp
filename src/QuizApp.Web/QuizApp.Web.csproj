@@ -22,6 +22,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\QuizApp.Domain\QuizApp.Domain.csproj" />
+    <ProjectReference Include="..\QuizApp.Infrastructure\QuizApp.Infrastructure.csproj" />
   </ItemGroup>
-
 </Project>

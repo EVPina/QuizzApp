@@ -1,15 +1,22 @@
 @page "/quiz/{Id:guid}"
 @attribute [Authorize]
+@rendermode InteractiveServer
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
-@using QuizApp.Web.Models
-@using QuizApp.Web.Services
-@inject ApiClient Api
+@using QuizApp.Domain.Entities
+@using QuizApp.Infrastructure.Services.Interfaces
+@inject IQuizService QuizService
+@inject IRatingService RatingService
+@inject IFavoriteService FavoriteService
+@inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Nav
+
+<PageTitle>Detalle del Quiz</PageTitle>
 
 <div class="container mt-4">
     @if (quiz == null)
     {
-        <p>Cargando...</p>
+        <p><em>Cargando...</em></p>
     }
     else
     {
@@ -19,7 +26,6 @@
                 @(isFavorite ? "❤️ Quitar de Favoritos" : "🤍 Añadir a Favoritos")
             </button>
         </div>
-        
         <p class="text-muted">@quiz.Category</p>
         <p>@quiz.Description</p>
 
@@ -33,12 +39,12 @@
                         <button class="btn @(myRating >= score ? "btn-warning" : "btn-outline-warning")" @onclick="() => RateAsync(score)">★</button>
                     }
                 </div>
-                <p class="mt-2 mb-0">Promedio actual: <strong>@quiz.AverageRating.ToString("0.0")</strong> (@quiz.RatingCount votos)</p>
+                <p class="mt-2 mb-0">Promedio: <strong>@quiz.AverageRating.ToString("0.0")</strong> (@quiz.RatingCount votos)</p>
             </div>
         </div>
 
         <h3>Preguntas</h3>
-        @foreach (var q in quiz.Questions)
+        @foreach (var q in quiz.Questions.OrderBy(x => x.Order))
         {
             <div class="card mb-2">
                 <div class="card-body">
@@ -57,37 +63,52 @@
 
 @code {
     [Parameter] public Guid Id { get; set; }
-    private QuizDetailDto? quiz;
+    private Quiz? quiz;
     private bool isFavorite;
     private int myRating;
 
     protected override async Task OnInitializedAsync()
     {
-        quiz = await Api.GetByIdAsync(Id);
+        quiz = await QuizService.GetByIdAsync(Id);
         if (quiz != null)
         {
-            try {
-                isFavorite = await Api.IsFavoriteAsync(Id);
-                var r = await Api.GetMyRatingAsync(Id);
-                if(r.HasValue) myRating = r.Value;
-            } catch { /* Ignorar si no está logueado */ }
+            var authState = await AuthProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                         ?? authState.User.Identity?.Name;
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                isFavorite = await FavoriteService.IsFavoriteAsync(Id, userId);
+                var r = await RatingService.GetUserRatingAsync(Id, userId);
+                if (r.HasValue) myRating = (int)r.Value;
+            }
         }
     }
 
     private async Task ToggleFavAsync()
     {
-        try {
-            await Api.ToggleFavoriteAsync(Id, isFavorite);
-            isFavorite = !isFavorite;
-        } catch { /* Redirigir a login si falla */ }
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? authState.User.Identity?.Name;
+        if (string.IsNullOrEmpty(userId)) return;
+
+        if (isFavorite)
+            await FavoriteService.RemoveAsync(Id, userId);
+        else
+            await FavoriteService.AddAsync(Id, userId);
+
+        isFavorite = !isFavorite;
     }
 
     private async Task RateAsync(int score)
     {
-        try {
-            await Api.RateAsync(Id, score);
-            myRating = score;
-            quiz = await Api.GetByIdAsync(Id); // Recargar para actualizar promedio
-        } catch { /* Redirigir a login */ }
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? authState.User.Identity?.Name;
+        if (string.IsNullOrEmpty(userId)) return;
+
+        await RatingService.RateAsync(Id, userId, score);
+        myRating = score;
+        quiz = await QuizService.GetByIdAsync(Id);
     }
 }

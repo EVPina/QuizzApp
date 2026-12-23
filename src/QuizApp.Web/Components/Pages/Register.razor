@@ -1,77 +1,42 @@
 @page "/register"
 @layout QuizApp.Web.Components.Layout.EmptyLayout
-@rendermode InteractiveServer
-@using QuizApp.Web.Services
-@using static QuizApp.Web.Services.ApiClient
-@inject ApiClient Api
-@inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Nav
 
 <div class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
     <div class="card shadow-lg border-0 p-5" style="max-width: 450px; width: 100%; border-radius: 1.5rem;">
         <div class="text-center mb-4">
             <h1 class="fw-bold text-primary">Únete a QuizApp</h1>
-            <p class="text-muted">Crea tu cuenta gratis y empieza a jugar</p>
+            <p class="text-muted">Crea tu cuenta gratis</p>
         </div>
 
-        @if (!string.IsNullOrEmpty(error))
+        @if (!string.IsNullOrEmpty(Error))
         {
-            <div class="alert alert-danger py-2 text-center">@error</div>
+            <div class="alert alert-danger py-2 text-center">@Error</div>
         }
 
-        <div class="mb-3">
-            <label class="form-label fw-bold">Nombre de usuario</label>
-            <input type="text" class="form-control form-control-lg" placeholder="Tu nombre" @bind="name" />
-        </div>
+        <form method="post" action="/api/auth/register">
+            <div class="mb-3">
+                <label class="form-label fw-bold">Nombre</label>
+                <input type="text" name="name" class="form-control form-control-lg" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Email</label>
+                <input type="email" name="email" class="form-control form-control-lg" required />
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-bold">Contraseña</label>
+                <input type="password" name="password" class="form-control form-control-lg" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold mb-3">Crear cuenta</button>
+        </form>
 
-        <div class="mb-3">
-            <label class="form-label fw-bold">Email</label>
-            <input type="email" class="form-control form-control-lg" placeholder="tu@email.com" @bind="email" />
-        </div>
-        
-        <div class="mb-4">
-            <label class="form-label fw-bold">Contraseña</label>
-            <input type="password" class="form-control form-control-lg" placeholder="Mínimo 6 caracteres y un número" @bind="password" />
-        </div>
-        
-        <button class="btn btn-primary btn-lg w-100 fw-bold mb-3" @onclick="HandleRegister">Crear mi cuenta</button>
-        
         <div class="text-center">
-            <span class="text-muted">¿Ya tienes una cuenta?</span>
+            <span class="text-muted">¿Ya tienes cuenta?</span>
             <a href="/login" class="text-decoration-none fw-bold"> Inicia Sesión</a>
         </div>
     </div>
 </div>
 
 @code {
-    private string name = "";
-    private string email = "";
-    private string password = "";
-    private string? error;
-
-    private async Task HandleRegister()
-    {
-        error = null;
-
-        // Validación básica en el cliente
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-        {
-            error = "Por favor, completa todos los campos.";
-            return;
-        }
-
-        var response = await Api.RegisterAsync(new RegisterRequest(email, password, name));
-        
-        if (response.IsSuccessStatusCode)
-        {
-            var authProvider = (SimpleAuthStateProvider)AuthProvider;
-            authProvider.MarkUserAsAuthenticated(email);
-            Nav.NavigateTo("/");
-        }
-        else
-        {
-            var errorMsg = await response.Content.ReadAsStringAsync();
-            error = $"Error al registrar: {errorMsg}";
-        }
-    }
+    [SupplyParameterFromQuery] public string? Error { get; set; }
 }
