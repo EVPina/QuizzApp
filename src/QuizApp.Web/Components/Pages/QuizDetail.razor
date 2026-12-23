@@ -11,7 +11,7 @@
 @inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Nav
 
-<PageTitle>Detalle del Quiz</PageTitle>
+<PageTitle>@quiz?.Title ?? "Detalle del Quiz"</PageTitle>
 
 <div class="container mt-4">
     @if (quiz == null)
@@ -20,7 +20,7 @@
     }
     else
     {
-        <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h1>@quiz.Title</h1>
             <button class="btn @(isFavorite ? "btn-danger" : "btn-outline-danger")" @onclick="ToggleFavAsync">
                 @(isFavorite ? "❤️ Quitar de Favoritos" : "🤍 Añadir a Favoritos")
@@ -29,33 +29,78 @@
         <p class="text-muted">@quiz.Category</p>
         <p>@quiz.Description</p>
 
-        <div class="card mb-4">
-            <div class="card-body">
-                <h5>Califica este Quiz</h5>
-                <div class="btn-group">
-                    @for (int i = 1; i <= 5; i++)
+        @if (!isPlaying && !isFinished)
+        {
+            <div class="text-center py-4">
+                <p class="lead">¿Listo para jugar?</p>
+                <button class="btn btn-primary btn-lg fw-bold" @onclick="StartGame">Comenzar Quiz</button>
+            </div>
+        }
+        else if (isPlaying)
+        {
+            var question = orderedQuestions[currentQuestionIndex];
+            var selected = currentSelectedOption;
+            var answered = selected != Guid.Empty;
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">Pregunta @(currentQuestionIndex + 1) de @orderedQuestions.Count</h6>
+                    <h4 class="fw-bold mb-4">@question.Text</h4>
+                    <div class="row">
+                        @foreach (var opt in question.Options)
+                        {
+                            var isSelected = selected == opt.Id;
+                            var isCorrect = opt.IsCorrect;
+                            var btnClass = "btn btn-outline-secondary w-100 mb-2 text-start";
+
+                            if (answered)
+                            {
+                                if (isCorrect) btnClass = "btn btn-success w-100 mb-2 text-start";
+                                else if (isSelected) btnClass = "btn btn-danger w-100 mb-2 text-start";
+                            }
+
+                            <div class="col-md-6">
+                                <button class="@btnClass"
+                                        disabled="@answered"
+                                        @onclick="() => SelectAnswer(opt.Id)">
+                                    @opt.Text
+                                </button>
+                            </div>
+                        }
+                    </div>
+
+                    @if (answered)
                     {
-                        var score = i;
-                        <button class="btn @(myRating >= score ? "btn-warning" : "btn-outline-warning")" @onclick="() => RateAsync(score)">★</button>
+                        <div class="mt-3 text-end">
+                            <button class="btn btn-primary" @onclick="NextQuestion">
+                                @(currentQuestionIndex + 1 < orderedQuestions.Count ? "Siguiente →" : "Ver resultado")
+                            </button>
+                        </div>
                     }
                 </div>
-                <p class="mt-2 mb-0">Promedio: <strong>@quiz.AverageRating.ToString("0.0")</strong> (@quiz.RatingCount votos)</p>
             </div>
-        </div>
-
-        <h3>Preguntas</h3>
-        @foreach (var q in quiz.Questions.OrderBy(x => x.Order))
+        }
+        else if (isFinished)
         {
-            <div class="card mb-2">
-                <div class="card-body">
-                    <h6>@q.Order. @q.Text</h6>
-                    <ul>
-                        @foreach (var opt in q.Options)
-                        {
-                            <li>@opt.Text</li>
-                        }
-                    </ul>
+            <div class="text-center py-4">
+                <h3>¡Quiz completado!</h3>
+                <p class="lead">Tu puntaje: <strong>@score / @(orderedQuestions.Count * 10)</strong></p>
+
+                <div class="card mt-4 mx-auto" style="max-width: 400px;">
+                    <div class="card-body">
+                        <h5>Califica este Quiz</h5>
+                        <div class="btn-group">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var scoreStar = i;
+                                <button class="btn @(myRating >= scoreStar ? "btn-warning" : "btn-outline-warning")" @onclick="() => RateAsync(scoreStar)">★</button>
+                            }
+                        </div>
+                        <p class="mt-2 mb-0">Promedio: <strong>@quiz.AverageRating.ToString("0.0")</strong> (@quiz.RatingCount votos)</p>
+                    </div>
                 </div>
+
+                <button class="btn btn-primary mt-4" @onclick="RestartGame">Jugar de nuevo</button>
             </div>
         }
     }
@@ -66,6 +111,14 @@
     private Quiz? quiz;
     private bool isFavorite;
     private int myRating;
+
+    private bool isPlaying = false;
+    private bool isFinished = false;
+    private List<Question> orderedQuestions = new();
+    private Dictionary<Guid, List<QuestionOption>> shuffledOptions = new();
+    private int currentQuestionIndex = 0;
+    private Guid currentSelectedOption = Guid.Empty;
+    private int score = 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -85,6 +138,56 @@
         }
     }
 
+    private void StartGame()
+    {
+        isPlaying = true;
+        isFinished = false;
+        score = 0;
+        currentQuestionIndex = 0;
+        currentSelectedOption = Guid.Empty;
+
+        // Mezclar preguntas
+        orderedQuestions = quiz!.Questions.OrderBy(x => Guid.NewGuid()).ToList();
+
+        // Mezclar opciones de cada pregunta
+        shuffledOptions = new Dictionary<Guid, List<QuestionOption>>();
+        foreach (var q in orderedQuestions)
+        {
+            shuffledOptions[q.Id] = q.Options.OrderBy(x => Guid.NewGuid()).ToList();
+        }
+    }
+
+    private void SelectAnswer(Guid optionId)
+    {
+        if (currentSelectedOption != Guid.Empty) return; // Ya respondió
+
+        currentSelectedOption = optionId;
+        var question = orderedQuestions[currentQuestionIndex];
+        var option = question.Options.First(o => o.Id == optionId);
+
+        if (option.IsCorrect)
+            score += 10;
+    }
+
+    private void NextQuestion()
+    {
+        if (currentQuestionIndex + 1 < orderedQuestions.Count)
+        {
+            currentQuestionIndex++;
+            currentSelectedOption = Guid.Empty;
+        }
+        else
+        {
+            isPlaying = false;
+            isFinished = true;
+        }
+    }
+
+    private void RestartGame()
+    {
+        StartGame();
+    }
+
     private async Task ToggleFavAsync()
     {
         var authState = await AuthProvider.GetAuthenticationStateAsync();
@@ -100,15 +203,15 @@
         isFavorite = !isFavorite;
     }
 
-    private async Task RateAsync(int score)
+    private async Task RateAsync(int scoreStar)
     {
         var authState = await AuthProvider.GetAuthenticationStateAsync();
         var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
                      ?? authState.User.Identity?.Name;
         if (string.IsNullOrEmpty(userId)) return;
 
-        await RatingService.RateAsync(Id, userId, score);
-        myRating = score;
+        await RatingService.RateAsync(Id, userId, scoreStar);
+        myRating = scoreStar;
         quiz = await QuizService.GetByIdAsync(Id);
     }
 }

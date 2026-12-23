@@ -17,7 +17,7 @@ public static class MappingExtensions
                 .OrderBy(x => x.Order)
                 .Select(x => new QuestionDto(
                     x.Id, x.Text, x.Order,
-                    x.Options.Select(o => new QuestionOptionDto(o.Id, o.Text)).ToList()))
+                    x.Options.Select(o => new QuestionOptionDto(o.Id, o.Text, o.IsCorrect)).ToList()))
                 .ToList());
 
     public static FavoriteQuizDto ToFavorite(this Quiz q, DateTime addedAt) =>

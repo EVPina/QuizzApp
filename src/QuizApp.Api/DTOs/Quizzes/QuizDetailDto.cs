@@ -19,5 +19,4 @@ public record QuestionDto(
     int Order,
     IReadOnlyList<QuestionOptionDto> Options);
 
-/// <summary>Opción de respuesta. No expone cuál es la correcta.</summary>
-public record QuestionOptionDto(Guid Id, string Text);
+public record QuestionOptionDto(Guid Id, string Text, bool IsCorrect);
