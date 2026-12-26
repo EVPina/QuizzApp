@@ -110,4 +110,58 @@ public class QuizService : IQuizService
         await db.SaveChangesAsync(ct);
         return quiz;
     }
+
+    public async Task<IReadOnlyList<Quiz>> GetByCreatorAsync(string userId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        return await db.Quizzes
+            .AsNoTracking()
+            .Where(q => q.CreatorId == userId)
+            .OrderByDescending(q => q.CreatedAt)
+            .ToListAsync(ct);
+    }
+
+   public async Task UpdateFullQuizAsync(Guid id, string title, string description, string category, string userId,
+    List<(string Text, List<(string Text, bool IsCorrect)> Options)> questions, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var quiz = await db.Quizzes
+            .Include(q => q.Questions).ThenInclude(x => x.Options)
+            .FirstOrDefaultAsync(q => q.Id == id, ct)
+            ?? throw new DomainException("Quiz no encontrado.");
+
+        if (!quiz.IsOwnedBy(userId))
+            throw new DomainException("No tienes permiso para editar este quiz.");
+
+        // 1. Actualizar datos básicos
+        quiz.Update(title, description, category);
+        await db.SaveChangesAsync(ct);
+
+        // 2. Eliminar preguntas y opciones existentes (carga en memoria, pero ya las tenemos)
+        if (quiz.Questions.Any())
+        {
+            db.QuestionOptions.RemoveRange(quiz.Questions.SelectMany(q => q.Options));
+            db.Questions.RemoveRange(quiz.Questions);
+            await db.SaveChangesAsync(ct);
+        }
+
+        // 3. Recargar el quiz para que no tenga preguntas rastreadas
+        db.ChangeTracker.Clear();
+        var updatedQuiz = await db.Quizzes.FirstAsync(q => q.Id == id, ct);
+
+        // 4. Crear nuevas preguntas y opciones
+        int order = 1;
+        foreach (var q in questions)
+        {
+            var question = Question.Create(updatedQuiz.Id, q.Text, order++);
+            foreach (var opt in q.Options)
+            {
+                question.Options.Add(QuestionOption.Create(question.Id, opt.Text, opt.IsCorrect));
+            }
+            db.Questions.Add(question);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
 }

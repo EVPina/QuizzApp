@@ -5,15 +5,58 @@
 @using Microsoft.AspNetCore.Authorization
 @using QuizApp.Domain.Entities
 @using QuizApp.Infrastructure.Services.Interfaces
+@inject IQuizService QuizService
 @inject IFavoriteService FavoriteService
 @inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
 
 <PageTitle>Mi Perfil</PageTitle>
 
 <div class="container mt-4">
     <h1>Mi Perfil</h1>
-    <h3 class="mt-4">Mis Quizzes Favoritos</h3>
-    
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-success">@message</div>
+    }
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <h3 class="mt-4">📝 Mis Quizzes Creados</h3>
+    @if (createdQuizzes == null)
+    {
+        <p><em>Cargando...</em></p>
+    }
+    else if (!createdQuizzes.Any())
+    {
+        <p>No has creado ningún quiz aún. <a href="/create-quiz">Crea tu primer quiz</a>.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var quiz in createdQuizzes)
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">@quiz.Title</h5>
+                            <p class="text-muted">@quiz.Category</p>
+                            <p class="small text-muted">★ @quiz.AverageRating.ToString("0.0") (@quiz.RatingCount votos)</p>
+                            <div class="d-flex gap-2">
+                                <a href="/quiz/@quiz.Id" class="btn btn-sm btn-primary">Ver</a>
+                                <a href="/edit-quiz/@quiz.Id" class="btn btn-sm btn-warning">Editar</a>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteQuiz(quiz.Id)">Eliminar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <h3 class="mt-4">❤️ Mis Favoritos</h3>
     @if (favorites == null)
     {
         <p><em>Cargando favoritos...</em></p>
@@ -42,7 +85,10 @@
 </div>
 
 @code {
+    private List<Quiz>? createdQuizzes;
     private List<(Quiz Quiz, DateTime AddedAt)>? favorites;
+    private string? message;
+    private string? error;
 
     protected override async Task OnInitializedAsync()
     {
@@ -52,7 +98,30 @@
 
         if (!string.IsNullOrEmpty(userId))
         {
+            createdQuizzes = (await QuizService.GetByCreatorAsync(userId)).ToList();
             favorites = (await FavoriteService.ListWithDatesAsync(userId)).ToList();
+        }
+    }
+
+    private async Task DeleteQuiz(Guid id)
+    {
+        error = null;
+        message = null;
+
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? authState.User.Identity?.Name;
+        if (string.IsNullOrEmpty(userId)) return;
+
+        try
+        {
+            await QuizService.DeleteAsync(id, userId);
+            message = "Quiz eliminado correctamente.";
+            createdQuizzes = (await QuizService.GetByCreatorAsync(userId)).ToList();
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al eliminar: {ex.Message}";
         }
     }
 }
