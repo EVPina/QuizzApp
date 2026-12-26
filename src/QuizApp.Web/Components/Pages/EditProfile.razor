@@ -1,10 +1,10 @@
 @page "/edit-profile"
 @attribute [Authorize]
-@rendermode InteractiveServer
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using QuizApp.Infrastructure.Persistence
+@using QuizApp.Web.Models
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Nav
@@ -23,33 +23,35 @@
         <div class="alert alert-success">@message</div>
     }
 
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body p-4">
-            <div class="mb-3">
-                <label class="form-label fw-bold">Nombre</label>
-                <input type="text" class="form-control form-control-lg" @bind="displayName" />
+    <EditForm Model="model" OnValidSubmit="SaveChanges" FormName="edit-profile-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nombre</label>
+                    <InputText @bind-Value="model.DisplayName" class="form-control form-control-lg" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Email</label>
+                    <InputText @bind-Value="model.Email" class="form-control form-control-lg" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nueva contraseña (opcional)</label>
+                    <InputText type="password" @bind-Value="model.NewPassword" class="form-control form-control-lg" placeholder="Dejar vacío para no cambiar" />
+                </div>
+                <button type="submit" class="btn btn-warning btn-lg fw-bold" disabled="@isSaving">
+                    @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                    Guardar cambios
+                </button>
+                <a href="/profile" class="btn btn-secondary btn-lg ms-2">Cancelar</a>
             </div>
-            <div class="mb-3">
-                <label class="form-label fw-bold">Email</label>
-                <input type="email" class="form-control form-control-lg" @bind="email" />
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-bold">Nueva contraseña (opcional)</label>
-                <input type="password" class="form-control form-control-lg" @bind="newPassword" placeholder="Dejar vacío para no cambiar" />
-            </div>
-            <button class="btn btn-warning btn-lg fw-bold" @onclick="SaveChanges" disabled="@isSaving">
-                @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                Guardar cambios
-            </button>
-            <a href="/profile" class="btn btn-secondary btn-lg ms-2">Cancelar</a>
         </div>
-    </div>
+    </EditForm>
 </div>
 
 @code {
-    private string displayName = "";
-    private string email = "";
-    private string newPassword = "";
+    private EditProfileFormModel model = new();
     private string? error;
     private string? message;
     private bool isSaving = false;
@@ -57,14 +59,14 @@
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthProvider.GetAuthenticationStateAsync();
-        var userEmail = authState.User.Identity?.Name;
-        if (string.IsNullOrEmpty(userEmail)) return;
+        var email = authState.User.Identity?.Name;
+        if (string.IsNullOrEmpty(email)) return;
 
-        var user = await UserManager.FindByEmailAsync(userEmail);
+        var user = await UserManager.FindByEmailAsync(email);
         if (user != null)
         {
-            displayName = user.DisplayName;
-            email = user.Email ?? "";
+            model.DisplayName = user.DisplayName;
+            model.Email = user.Email ?? "";
         }
     }
 
@@ -73,12 +75,6 @@
         if (isSaving) return;
         error = null;
         message = null;
-
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            error = "El email es obligatorio.";
-            return;
-        }
 
         isSaving = true;
         try
@@ -92,9 +88,9 @@
                 return;
             }
 
-            user.DisplayName = displayName;
-            user.Email = email;
-            user.UserName = email;
+            user.DisplayName = model.DisplayName;
+            user.Email = model.Email;
+            user.UserName = model.Email;
 
             var result = await UserManager.UpdateAsync(user);
             if (!result.Succeeded)
@@ -103,10 +99,10 @@
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(newPassword))
+            if (!string.IsNullOrWhiteSpace(model.NewPassword))
             {
                 var token = await UserManager.GeneratePasswordResetTokenAsync(user);
-                var passResult = await UserManager.ResetPasswordAsync(user, token, newPassword);
+                var passResult = await UserManager.ResetPasswordAsync(user, token, model.NewPassword);
                 if (!passResult.Succeeded)
                 {
                     error = string.Join(" | ", passResult.Errors.Select(e => e.Description));

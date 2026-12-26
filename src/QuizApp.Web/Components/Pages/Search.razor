@@ -1,14 +1,14 @@
 @page "/search"
-@rendermode InteractiveServer
 @using QuizApp.Domain.Entities
 @using QuizApp.Infrastructure.Services.Interfaces
 @inject IQuizService QuizService
+@inject NavigationManager Nav
 
 <PageTitle>Buscar Quizzes</PageTitle>
 
 <div class="container mt-4">
     <h1>Buscar Quizzes</h1>
-    
+
     <div class="input-group mb-4">
         <input type="text" class="form-control" placeholder="Buscar por título o descripción..." @bind="searchTerm" />
         <button class="btn btn-primary" @onclick="SearchAsync">Buscar</button>
@@ -30,6 +30,24 @@
                     </a>
                 }
             </div>
+
+            <nav class="mt-3">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => GoToPage(currentPage - 1)">Anterior</button>
+                    </li>
+                    @for (int p = 1; p <= totalPages; p++)
+                    {
+                        var pageNumber = p;
+                        <li class="page-item @(p == currentPage ? "active" : "")">
+                            <button class="page-link" @onclick="() => GoToPage(pageNumber)">@p</button>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => GoToPage(currentPage + 1)">Siguiente</button>
+                    </li>
+                </ul>
+            </nav>
         }
         else
         {
@@ -42,10 +60,26 @@
     private string searchTerm = "";
     private (IReadOnlyList<Quiz> Items, int Total) result;
     private bool hasSearched = false;
+    private int currentPage = 1;
+    private const int pageSize = 5;
+    private int totalPages => (int)Math.Ceiling((double)result.Total / pageSize);
 
     private async Task SearchAsync()
     {
-        result = await QuizService.SearchAsync(searchTerm, null, 1, 20);
+        currentPage = 1;
+        await LoadPage();
+    }
+
+    private async Task GoToPage(int page)
+    {
+        if (page < 1 || page > totalPages) return;
+        currentPage = page;
+        await LoadPage();
+    }
+
+    private async Task LoadPage()
+    {
+        result = await QuizService.SearchAsync(searchTerm, null, currentPage, pageSize);
         hasSearched = true;
     }
 }

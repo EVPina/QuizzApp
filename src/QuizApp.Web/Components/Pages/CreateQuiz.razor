@@ -1,8 +1,8 @@
 @page "/create-quiz"
 @attribute [Authorize]
-@rendermode InteractiveServer
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@using QuizApp.Domain.Entities
 @using QuizApp.Infrastructure.Services.Interfaces
 @inject IQuizService QuizService
 @inject AuthenticationStateProvider AuthProvider
@@ -18,68 +18,81 @@
         <div class="alert alert-danger">@error</div>
     }
 
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body p-4">
-            <h4 class="mb-3">Información Básica</h4>
-            <div class="mb-3">
-                <label class="form-label fw-bold">Título</label>
-                <input type="text" class="form-control form-control-lg" @bind="title" />
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-bold">Descripción</label>
-                <textarea class="form-control" rows="2" @bind="description"></textarea>
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-bold">Categoría</label>
-                <input type="text" class="form-control" @bind="category" />
+    <EditForm Model="basicModel" OnValidSubmit="SaveQuiz" FormName="create-quiz-form">
+        <DataAnnotationsValidator />
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <h4 class="mb-3">Información Básica</h4>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Título</label>
+                    <InputText @bind-Value="basicModel.Title" class="form-control form-control-lg" />
+                    <ValidationMessage For="() => basicModel.Title" class="text-danger small" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Descripción</label>
+                    <InputTextArea @bind-Value="basicModel.Description" class="form-control" rows="2" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Categoría</label>
+                    <InputText @bind-Value="basicModel.Category" class="form-control" />
+                    <ValidationMessage For="() => basicModel.Category" class="text-danger small" />
+                </div>
             </div>
         </div>
-    </div>
 
-    <h4>Preguntas</h4>
-    @for (int i = 0; i < questions.Count; i++)
-    {
-        var qIndex = i;
-        var question = questions[qIndex];
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-light d-flex justify-content-between">
-                <span>Pregunta @(qIndex + 1)</span>
-                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveQuestion(qIndex)">Eliminar</button>
-            </div>
-            <div class="card-body">
-                <input type="text" class="form-control mb-3" placeholder="Escribe la pregunta..." @bind="question.Text" />
-                @for (int j = 0; j < question.Options.Count; j++)
-                {
-                    var oIndex = j;
-                    var option = question.Options[oIndex];
-                    <div class="input-group mb-2">
-                        <div class="input-group-text">
-                            <input type="radio" name="correct_@qIndex" checked="@option.IsCorrect" @onchange="() => SetCorrectOption(qIndex, oIndex)" />
+        <h4 class="mb-3">Preguntas</h4>
+        @for (int i = 0; i < questions.Count; i++)
+        {
+            var qIndex = i;
+            var question = questions[qIndex];
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-light d-flex justify-content-between">
+                    <span class="fw-bold">Pregunta @(qIndex + 1)</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveQuestion(qIndex)">Eliminar</button>
+                </div>
+                <div class="card-body">
+                    <input type="text" class="form-control mb-3" placeholder="Escribe la pregunta..." @bind="question.Text" />
+                    @for (int j = 0; j < question.Options.Count; j++)
+                    {
+                        var oIndex = j;
+                        var option = question.Options[oIndex];
+                        <div class="input-group mb-2">
+                            <div class="input-group-text">
+                                <input type="radio" name="correct_@qIndex" checked="@option.IsCorrect"
+                                       @onchange="() => SetCorrectOption(qIndex, oIndex)" />
+                            </div>
+                            <input type="text" class="form-control" @bind="option.Text" />
+                            @if (question.Options.Count > 2)
+                            {
+                                <button type="button" class="btn btn-outline-secondary" @onclick="() => RemoveOption(qIndex, oIndex)">X</button>
+                            }
                         </div>
-                        <input type="text" class="form-control" @bind="option.Text" />
-                        @if (question.Options.Count > 2)
-                        {
-                            <button class="btn btn-outline-secondary" @onclick="() => RemoveOption(qIndex, oIndex)">X</button>
-                        }
-                    </div>
-                }
-                <button class="btn btn-sm btn-link" @onclick="() => AddOption(qIndex)">+ Opción</button>
+                    }
+                    <button type="button" class="btn btn-sm btn-link" @onclick="() => AddOption(qIndex)">+ Opción</button>
+                </div>
             </div>
-        </div>
-    }
+        }
 
-    <button class="btn btn-outline-primary w-100 mb-4" @onclick="AddQuestion">+ Agregar Pregunta</button>
+        <button type="button" class="btn btn-outline-primary w-100 mb-4 py-2 fw-bold border-dashed" @onclick="AddQuestion">+ Agregar Pregunta</button>
 
-    <button class="btn btn-warning btn-lg w-100 fw-bold" @onclick="SaveQuiz" disabled="@isSaving">
-        @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
-        Guardar Quiz
-    </button>
+        <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold" disabled="@isSaving">
+            @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
+            Guardar Quiz
+        </button>
+    </EditForm>
 </div>
 
 @code {
-    private string title = "";
-    private string description = "";
-    private string category = "";
+    private class BasicModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "El título es obligatorio.")]
+        public string Title { get; set; } = "";
+        public string Description { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "La categoría es obligatoria.")]
+        public string Category { get; set; } = "";
+    }
+
+    private BasicModel basicModel = new();
     private string? error;
     private bool isSaving = false;
 
@@ -120,11 +133,7 @@
     {
         if (isSaving) return;
         error = null;
-        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(category))
-        {
-            error = "El título y la categoría son obligatorios.";
-            return;
-        }
+
         if (questions.Any(q => string.IsNullOrWhiteSpace(q.Text) || q.Options.Count < 2))
         {
             error = "Cada pregunta debe tener texto y al menos dos opciones.";
@@ -137,18 +146,28 @@
         }
 
         isSaving = true;
+        try
+        {
+            var authState = await AuthProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                         ?? authState.User.Identity?.Name
+                         ?? "unknown";
 
-        var authState = await AuthProvider.GetAuthenticationStateAsync();
-        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? authState.User.Identity?.Name
-                     ?? "unknown";
+            var questionsData = questions.Select(q => (
+                q.Text,
+                q.Options.Select(o => (o.Text, o.IsCorrect)).ToList()
+            )).ToList();
 
-        var questionsData = questions.Select(q => (
-            q.Text,
-            q.Options.Select(o => (o.Text, o.IsCorrect)).ToList()
-        )).ToList();
-
-        await QuizService.CreateFullQuizAsync(title, description, category, userId, questionsData);
-        Nav.NavigateTo("/");
+            await QuizService.CreateFullQuizAsync(basicModel.Title, basicModel.Description, basicModel.Category, userId, questionsData);
+            Nav.NavigateTo("/");
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al guardar: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
     }
 }
