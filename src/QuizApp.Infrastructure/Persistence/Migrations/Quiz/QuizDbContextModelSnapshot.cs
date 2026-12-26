@@ -116,6 +116,38 @@ namespace QuizApp.Infrastructure.Persistence.Migrations.Quiz
                     b.ToTable("Quizzes", "quiz");
                 });
 
+            modelBuilder.Entity("QuizApp.Domain.Entities.QuizAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MaxScore")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuizId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("QuizAttempts", "quiz");
+                });
+
             modelBuilder.Entity("QuizApp.Domain.Entities.QuizRating", b =>
                 {
                     b.Property<Guid>("Id")
@@ -189,6 +221,17 @@ namespace QuizApp.Infrastructure.Persistence.Migrations.Quiz
                         .IsRequired();
 
                     b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("QuizApp.Domain.Entities.QuizAttempt", b =>
+                {
+                    b.HasOne("QuizApp.Domain.Entities.Quiz", "Quiz")
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Quiz");
                 });
 
             modelBuilder.Entity("QuizApp.Domain.Entities.QuizRating", b =>

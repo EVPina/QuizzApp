@@ -3,6 +3,7 @@
 @using QuizApp.Domain.Entities
 @using QuizApp.Infrastructure.Services.Interfaces
 @inject IQuizService QuizService
+@inject IAttemptService AttemptService
 @inject NavigationManager Nav
 
 <PageTitle>Ranking de Quizzes</PageTitle>
@@ -39,15 +40,54 @@
             }
         </div>
     }
+
+    <h2 class="mt-5 mb-3">🏆 Top Jugadores</h2>
+    @if (topPlayers == null)
+    {
+        <p><em>Cargando jugadores...</em></p>
+    }
+    else if (!topPlayers.Any())
+    {
+        <p>Aún no hay partidas registradas. ¡Sé el primero en jugar!</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Jugador</th>
+                        <th>Puntaje total</th>
+                        <th>Partidas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < topPlayers.Count; i++)
+                    {
+                        var p = topPlayers[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td>@p.Email</td>
+                            <td>@p.TotalScore</td>
+                            <td>@p.Attempts</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>
 
 @code {
     private List<Quiz>? quizzes;
+    private List<PlayerRanking>? topPlayers;
 
     protected override async Task OnInitializedAsync()
     {
         var top = await QuizService.GetTopAsync(9);
         quizzes = top.ToList();
+        topPlayers = (await AttemptService.GetTopPlayersAsync(10)).ToList();
     }
 
     private void GoToDetail(Guid id) => Nav.NavigateTo($"/quiz/{id}");

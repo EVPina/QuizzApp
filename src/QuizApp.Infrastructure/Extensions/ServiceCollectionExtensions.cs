@@ -11,6 +11,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IQuizService, QuizService>();
         services.AddScoped<IRatingService, RatingService>();
         services.AddScoped<IFavoriteService, FavoriteService>();
+        services.AddScoped<IAttemptService, AttemptService>();
         return services;
     }
 }

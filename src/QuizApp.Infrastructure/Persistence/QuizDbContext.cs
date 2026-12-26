@@ -15,6 +15,8 @@ public class QuizDbContext : DbContext
     public DbSet<QuizRating> QuizRatings => Set<QuizRating>();
     public DbSet<UserFavorite> UserFavorites => Set<UserFavorite>();
 
+    public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
