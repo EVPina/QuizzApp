@@ -1,0 +1,128 @@
+@page "/edit-profile"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using QuizApp.Infrastructure.Persistence
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+
+<PageTitle>Editar Perfil</PageTitle>
+
+<div class="container mt-4" style="max-width: 600px;">
+    <h2 class="fw-bold text-primary mb-4">✏️ Editar Perfil</h2>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-success">@message</div>
+    }
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <label class="form-label fw-bold">Nombre</label>
+                <input type="text" class="form-control form-control-lg" @bind="displayName" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Email</label>
+                <input type="email" class="form-control form-control-lg" @bind="email" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Nueva contraseña (opcional)</label>
+                <input type="password" class="form-control form-control-lg" @bind="newPassword" placeholder="Dejar vacío para no cambiar" />
+            </div>
+            <button class="btn btn-warning btn-lg fw-bold" @onclick="SaveChanges" disabled="@isSaving">
+                @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                Guardar cambios
+            </button>
+            <a href="/profile" class="btn btn-secondary btn-lg ms-2">Cancelar</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string displayName = "";
+    private string email = "";
+    private string newPassword = "";
+    private string? error;
+    private string? message;
+    private bool isSaving = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userEmail = authState.User.Identity?.Name;
+        if (string.IsNullOrEmpty(userEmail)) return;
+
+        var user = await UserManager.FindByEmailAsync(userEmail);
+        if (user != null)
+        {
+            displayName = user.DisplayName;
+            email = user.Email ?? "";
+        }
+    }
+
+    private async Task SaveChanges()
+    {
+        if (isSaving) return;
+        error = null;
+        message = null;
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            error = "El email es obligatorio.";
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            var authState = await AuthProvider.GetAuthenticationStateAsync();
+            var currentEmail = authState.User.Identity?.Name;
+            var user = await UserManager.FindByEmailAsync(currentEmail ?? "");
+            if (user == null)
+            {
+                error = "Usuario no encontrado.";
+                return;
+            }
+
+            user.DisplayName = displayName;
+            user.Email = email;
+            user.UserName = email;
+
+            var result = await UserManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                error = string.Join(" | ", result.Errors.Select(e => e.Description));
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(newPassword))
+            {
+                var token = await UserManager.GeneratePasswordResetTokenAsync(user);
+                var passResult = await UserManager.ResetPasswordAsync(user, token, newPassword);
+                if (!passResult.Succeeded)
+                {
+                    error = string.Join(" | ", passResult.Errors.Select(e => e.Description));
+                    return;
+                }
+            }
+
+            message = "Perfil actualizado correctamente.";
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al guardar: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

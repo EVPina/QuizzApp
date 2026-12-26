@@ -3,125 +3,48 @@
 @rendermode InteractiveServer
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
-@using QuizApp.Domain.Entities
-@using QuizApp.Infrastructure.Services.Interfaces
-@inject IQuizService QuizService
-@inject IFavoriteService FavoriteService
+@using Microsoft.AspNetCore.Identity
+@using QuizApp.Infrastructure.Persistence
+@inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Nav
 
 <PageTitle>Mi Perfil</PageTitle>
 
-<div class="container mt-4">
-    <h1>Mi Perfil</h1>
+<div class="container mt-4" style="max-width: 600px;">
+    <h1 class="mb-4">Mi Perfil</h1>
 
-    @if (!string.IsNullOrEmpty(message))
-    {
-        <div class="alert alert-success">@message</div>
-    }
-    @if (!string.IsNullOrEmpty(error))
-    {
-        <div class="alert alert-danger">@error</div>
-    }
-
-    <h3 class="mt-4">📝 Mis Quizzes Creados</h3>
-    @if (createdQuizzes == null)
+    @if (user == null)
     {
         <p><em>Cargando...</em></p>
     }
-    else if (!createdQuizzes.Any())
-    {
-        <p>No has creado ningún quiz aún. <a href="/create-quiz">Crea tu primer quiz</a>.</p>
-    }
     else
     {
-        <div class="row">
-            @foreach (var quiz in createdQuizzes)
-            {
-                <div class="col-md-4 mb-3">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title">@quiz.Title</h5>
-                            <p class="text-muted">@quiz.Category</p>
-                            <p class="small text-muted">★ @quiz.AverageRating.ToString("0.0") (@quiz.RatingCount votos)</p>
-                            <div class="d-flex gap-2">
-                                <a href="/quiz/@quiz.Id" class="btn btn-sm btn-primary">Ver</a>
-                                <a href="/edit-quiz/@quiz.Id" class="btn btn-sm btn-warning">Editar</a>
-                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteQuiz(quiz.Id)">Eliminar</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <h4 class="mb-3">Datos de la cuenta</h4>
+                <p><strong>Nombre:</strong> @user.DisplayName</p>
+                <p><strong>Email:</strong> @user.Email</p>
 
-    <h3 class="mt-4">❤️ Mis Favoritos</h3>
-    @if (favorites == null)
-    {
-        <p><em>Cargando favoritos...</em></p>
-    }
-    else if (!favorites.Any())
-    {
-        <p>No tienes quizzes favoritos aún.</p>
-    }
-    else
-    {
-        <div class="row">
-            @foreach (var fav in favorites)
-            {
-                <div class="col-md-4 mb-3">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title">@fav.Quiz.Title</h5>
-                            <p class="text-muted">@fav.Quiz.Category</p>
-                            <a href="/quiz/@fav.Quiz.Id" class="btn btn-primary btn-sm">Ver Quiz</a>
-                        </div>
-                    </div>
+                <div class="d-flex gap-2 mt-3">
+                    <a href="/edit-profile" class="btn btn-warning">✏️ Editar perfil</a>
+                    <a href="/my-quizzes" class="btn btn-primary">📝 Mis quizzes</a>
                 </div>
-            }
+            </div>
         </div>
     }
 </div>
 
 @code {
-    private List<Quiz>? createdQuizzes;
-    private List<(Quiz Quiz, DateTime AddedAt)>? favorites;
-    private string? message;
-    private string? error;
+    private ApplicationUser? user;
 
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthProvider.GetAuthenticationStateAsync();
-        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? authState.User.Identity?.Name;
-
-        if (!string.IsNullOrEmpty(userId))
+        var email = authState.User.Identity?.Name;
+        if (!string.IsNullOrEmpty(email))
         {
-            createdQuizzes = (await QuizService.GetByCreatorAsync(userId)).ToList();
-            favorites = (await FavoriteService.ListWithDatesAsync(userId)).ToList();
-        }
-    }
-
-    private async Task DeleteQuiz(Guid id)
-    {
-        error = null;
-        message = null;
-
-        var authState = await AuthProvider.GetAuthenticationStateAsync();
-        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? authState.User.Identity?.Name;
-        if (string.IsNullOrEmpty(userId)) return;
-
-        try
-        {
-            await QuizService.DeleteAsync(id, userId);
-            message = "Quiz eliminado correctamente.";
-            createdQuizzes = (await QuizService.GetByCreatorAsync(userId)).ToList();
-        }
-        catch (Exception ex)
-        {
-            error = $"Error al eliminar: {ex.Message}";
+            user = await UserManager.FindByEmailAsync(email);
         }
     }
 }

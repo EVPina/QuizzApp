@@ -1,0 +1,61 @@
+@page "/my-favorites"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using QuizApp.Domain.Entities
+@using QuizApp.Infrastructure.Services.Interfaces
+@inject IFavoriteService FavoriteService
+@inject AuthenticationStateProvider AuthProvider
+
+<PageTitle>Mis Favoritos</PageTitle>
+
+<div class="container mt-4">
+    <h1 class="mb-4">❤️ Mis Favoritos</h1>
+
+    @if (favorites == null)
+    {
+        <p><em>Cargando favoritos...</em></p>
+    }
+    else if (!favorites.Any())
+    {
+        <div class="alert alert-info">No tienes quizzes favoritos aún. ¡Explora y añade algunos!</div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var fav in favorites)
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <span class="badge bg-secondary mb-2">@fav.Quiz.Category</span>
+                            <h5 class="card-title">@fav.Quiz.Title</h5>
+                            <p class="text-muted small">@fav.Quiz.Description</p>
+                            <p class="small text-muted">★ @fav.Quiz.AverageRating.ToString("0.0") (@fav.Quiz.RatingCount votos)</p>
+                        </div>
+                        <div class="card-footer d-flex gap-2">
+                            <a href="/quiz/@fav.Quiz.Id" class="btn btn-sm btn-primary">Ver Quiz</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<(Quiz Quiz, DateTime AddedAt)>? favorites;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? authState.User.Identity?.Name;
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            favorites = (await FavoriteService.ListWithDatesAsync(userId)).ToList();
+        }
+    }
+}

@@ -23,10 +23,13 @@
                     <NavLink class="nav-link" href="create-quiz">+ Crear Quiz</NavLink>
                 </div>
                 <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="profile">Mi Perfil</NavLink>
+                    <NavLink class="nav-link" href="my-favorites">❤️ Mis Favoritos</NavLink>
                 </div>
                 <div class="nav-item px-3">
-                    <span class="nav-link">👤 @context.User.Identity?.Name</span>
+                    <NavLink class="nav-link" href="profile">👤 Mi Perfil</NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <span class="nav-link">@context.User.Identity?.Name</span>
                 </div>
                 <div class="nav-item px-3">
                     <form method="post" action="/api/auth/logout">
