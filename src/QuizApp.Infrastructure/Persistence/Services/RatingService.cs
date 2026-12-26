@@ -8,28 +8,45 @@ namespace QuizApp.Infrastructure.Services;
 
 public class RatingService : IRatingService
 {
-    private readonly QuizDbContext _db;
-    public RatingService(QuizDbContext db) => _db = db;
+    private readonly IDbContextFactory<QuizDbContext> _dbFactory;
 
-    public async Task RateAsync(Guid quizId, string userId, int score, CancellationToken ct = default)
+    public RatingService(IDbContextFactory<QuizDbContext> dbFactory) => _dbFactory = dbFactory;
+
+   public async Task RateAsync(Guid quizId, string userId, int score, CancellationToken ct = default)
     {
-        var quiz = await _db.Quizzes.Include(q => q.Ratings)
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var quiz = await db.Quizzes.Include(q => q.Ratings)
             .FirstOrDefaultAsync(q => q.Id == quizId, ct)
             ?? throw new DomainException("Quiz no encontrado.");
 
         var existing = quiz.Ratings.FirstOrDefault(r => r.UserId == userId);
         if (existing is null)
-            quiz.Ratings.Add(QuizRating.Create(quizId, userId, score));
+        {
+            var newRating = QuizRating.Create(quizId, userId, score);
+            db.QuizRatings.Add(newRating); // 👈 solo agregar aquí
+            // NO hacer quiz.Ratings.Add(newRating) porque EF Core ya lo rastrea por la relación
+        }
         else
+        {
             existing.UpdateScore(score);
+        }
 
-        quiz.RecalculateRating(quiz.Ratings.Select(r => r.Score));
-        await _db.SaveChangesAsync(ct);
+        // Para recalcular, necesitamos incluir la nueva calificación en la colección en memoria
+        // Si no la agregamos a quiz.Ratings, el cálculo no la incluye.
+        // Opción: recalcular manualmente después de guardar
+        await db.SaveChangesAsync(ct);
+
+        // Recargar el quiz con las calificaciones actualizadas para recalcular
+        var updatedQuiz = await db.Quizzes.Include(q => q.Ratings)
+            .FirstAsync(q => q.Id == quizId, ct);
+        updatedQuiz.RecalculateRating(updatedQuiz.Ratings.Select(r => r.Score));
+        await db.SaveChangesAsync(ct);
     }
-
     public async Task<double?> GetUserRatingAsync(Guid quizId, string userId, CancellationToken ct = default)
     {
-        var rating = await _db.QuizRatings.AsNoTracking()
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var rating = await db.QuizRatings.AsNoTracking()
             .FirstOrDefaultAsync(r => r.QuizId == quizId && r.UserId == userId, ct);
         return rating?.Score;
     }
