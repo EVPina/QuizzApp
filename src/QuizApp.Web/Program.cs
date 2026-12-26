@@ -18,7 +18,7 @@ builder.Services.AddCascadingAuthenticationState();
 var cs = builder.Configuration.GetConnectionString("Default")
          ?? throw new InvalidOperationException("Falta ConnectionStrings:Default");
 
-builder.Services.AddDbContext<QuizDbContext>(o =>
+builder.Services.AddDbContextFactory<QuizDbContext>(o =>
     o.UseSqlServer(cs, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "quiz")));
 
 builder.Services.AddDbContext<ApplicationDbContext>(o =>
